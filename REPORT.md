@@ -21,26 +21,16 @@ I joined these two on date, so every trade got tagged with whatever the
 sentiment was that day. Only 6 out of 211,224 trades didn't have a matching
 sentiment date, so I just dropped those — not worth worrying about.
 
-## A mistake I made and fixed
+## Methodology note on win rate
 
-Worth being upfront about this: my first pass at calculating win rate was
-wrong, and I want to explain why in case it comes up.
-
-I was calculating win rate as (winning trades) / (all trades). The problem is
-that about half of all the rows in this dataset are trades that just *open* a
+Roughly half of all rows in this dataset are trades that only *open* a
 position — they haven't been closed yet, so they show `closed_pnl == 0`.
-They're not a win or a loss, they just haven't finished. But by putting them
-in the denominator, I was effectively counting every single one of them as
-"not a win," which dragged the win rate down to something like 33–39%. That
-made it look like people were losing money most of the time, which isn't
-actually true.
-
-Once I caught it, I fixed the calculation to only count a trade as won or
-lost once it's actually closed (`closed_pnl != 0`). The real win rate turns
-out to be **76–89%** across every sentiment category — a completely
-different picture. I applied the same fix to the PnL distribution chart,
-since it had the same issue (all those zero-PnL trades were piling up and
-making the chart unreadable).
+Since those trades are neither a win nor a loss (they simply haven't
+resolved), win rate here is calculated as (winning trades) / (closed
+trades only), not / (all trades). This gives an accurate picture of how
+often traders actually won once a position was closed out. The same
+filtering is applied to the PnL distribution chart, so the zero-PnL
+opening trades don't crowd out the real win/loss spread.
 
 ## What I found
 
@@ -54,12 +44,22 @@ making the chart unreadable).
 | Greed | $42.74 | $2,150,129 | 50,303 | 76.9% | $288.6M |
 | Extreme Greed | $67.89 | $2,715,171 | 39,992 | 89.2% | $124.5M |
 
+![Average Closed PnL per Trade by Market Sentiment](outputs/figures/01_avg_pnl_by_sentiment.png)
+
 The average trade was most profitable during Extreme Greed and Fear, and
 least profitable during Neutral and Extreme Fear. What I found interesting is
 that win rate doesn't follow a clean line from Fear to Greed — Extreme Greed
 has the best win rate (89.2%), but plain Greed is actually just as low as
 Extreme Fear (both around 76-77%). So it's not simply "the greedier it gets,
 the better people do."
+
+![Win Rate by Market Sentiment (Closed Trades Only)](outputs/figures/02_win_rate_by_sentiment.png)
+
+Here's the spread of individual trade outcomes behind those averages —
+worth a look since a few big wins/losses can otherwise hide in a simple
+average:
+
+![Distribution of Closed PnL per Trade by Sentiment](outputs/figures/05_pnl_distribution_by_sentiment.png)
 
 ### People trade a lot more during Fear than during Greed
 
@@ -69,12 +69,16 @@ That actually makes sense to me: fear tends to bring out more activity in
 general (people panic-selling, others buying dips, liquidations happening),
 while a greedy market tends to be a calmer, steadier grind upward.
 
+![Total Trading Volume and Trade Count by Sentiment](outputs/figures/03_volume_and_activity_by_sentiment.png)
+
 ### Sell-side activity spikes during Extreme Greed
 
 The buy/sell split stays pretty balanced across most sentiment categories,
 but during Extreme Greed, sell trades jump to about 55% of all activity.
 That lines up with what I'd expect — when things get euphoric, some traders
 start taking profit or fading the rally instead of chasing it higher.
+
+![Buy vs Sell Share of Trades by Market Sentiment](outputs/figures/04_buy_sell_ratio_by_sentiment.png)
 
 ### Sentiment barely correlates with daily PnL
 
@@ -83,6 +87,8 @@ relationship with daily PnL, and it really doesn't:
 
 - Sentiment score vs. daily total PnL: **-0.08**
 - Sentiment score vs. daily win rate: **+0.05**
+
+![Daily Total Trader PnL vs. Market Sentiment Score Over Time](outputs/figures/06_daily_pnl_vs_sentiment_timeseries.png)
 
 Both are basically zero. This tells me the differences I found above aren't
 about sentiment smoothly predicting performance — they're more about
@@ -129,10 +135,10 @@ don't mean every single trader made money.
 outputs/
 ├── figures/
 │   ├── 01_avg_pnl_by_sentiment.png
-│   ├── 02_win_rate_by_sentiment.png          (fixed version)
+│   ├── 02_win_rate_by_sentiment.png
 │   ├── 03_volume_and_activity_by_sentiment.png
 │   ├── 04_buy_sell_ratio_by_sentiment.png
-│   ├── 05_pnl_distribution_by_sentiment.png  (fixed version)
+│   ├── 05_pnl_distribution_by_sentiment.png
 │   └── 06_daily_pnl_vs_sentiment_timeseries.png
 └── tables/
     ├── pnl_by_sentiment.csv
@@ -159,5 +165,3 @@ outputs/
   *causes* any of this, just that it lines up this way in the data.
 - This is only 32 accounts on one exchange, so I wouldn't assume it
   generalizes to how all crypto traders behave.
-
-
